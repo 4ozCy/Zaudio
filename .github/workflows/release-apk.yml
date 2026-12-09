@@ -1,0 +1,62 @@
+# Every push to main (a merge included) builds the Android APK and publishes it as a GitHub Release.
+# The build runs on GitHub's machine with `eas build --local`, so it uses the app's Expo keystore
+# and costs no EAS cloud builds. Needs one repository secret: EXPO_TOKEN (an Expo access token).
+name: Release APK
+
+on:
+  push:
+    branches: [main]
+    # Docs-only changes don't need a new APK.
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      # Links (or on the first run creates) the EAS project for owner/slug in app.json. The project ID stays on the runner.
+      - name: Link EAS project
+        run: eas init --non-interactive --force
+
+      - name: Build APK
+        run: eas build --platform android --profile preview --local --non-interactive --output zaudio.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          tag="v${version}-build.${{ github.run_number }}"
+          gh release create "$tag" zaudio.apk \
+            --target "${{ github.sha }}" \
+            --title "ZAudio ${version} (build ${{ github.run_number }})" \
+            --notes "Built from ${GITHUB_SHA::7}: $(git log -1 --pretty=%s)"
