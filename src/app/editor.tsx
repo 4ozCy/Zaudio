@@ -96,6 +96,7 @@ function Body({ project }: { project: Project }) {
     fn();
   };
   const TOOLS: { label: string; icon: IconName; enabled: boolean; run: () => void }[] = [
+    { label: 'Overlay', icon: 'layers', enabled: true, run: () => router.push('/overlay') },
     { label: 'Cut', icon: 'content-cut', enabled: !!sel, run: () => sel && (setState({ clipboard: slice(clip, sel) }), commit(remove(clip, sel), { selection: null, cursor: sel.start })) },
     { label: 'Copy', icon: 'content-copy', enabled: !!sel, run: () => sel && setState({ clipboard: slice(clip, sel) }) },
     {

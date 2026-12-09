@@ -15,8 +15,19 @@ const BAR = 3;
 const HANDLE_HIT = 26;
 const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
 
+// After an edit the bars spring back up from a squash, so you see the change land.
+const RESHAPE = {
+  '0%': { transform: [{ scaleY: 0.35 }] },
+  '65%': { transform: [{ scaleY: 1.1 }] },
+  '100%': { transform: [{ scaleY: 1 }] },
+};
+// Each clip version gets a number, so the bars remount (and replay) only when the audio itself changed.
+const versions = new WeakMap<Clip, number>();
+let nextVersion = 1;
+const versionOf = (c: Clip) => versions.get(c) ?? (versions.set(c, nextVersion), nextVersion++);
+
 /** Mirrored bars, one per bucket. Memoized: selection drags never re-render these. */
-const Bars = memo(function Bars({ values, height, color, intro }: { values: Float32Array; height: number; color: string; intro: boolean }) {
+export const Bars = memo(function Bars({ values, height, color, intro }: { values: Float32Array; height: number; color: string; intro: boolean }) {
   const reduced = useReducedMotion();
   const n = values.length;
   return (
@@ -26,9 +37,11 @@ const Bars = memo(function Bars({ values, height, color, intro }: { values: Floa
           key={i}
           style={[
             { width: BAR - 1, marginRight: 1, height: Math.max(2, Math.sqrt(v) * height * 0.96), borderRadius: 1, backgroundColor: color },
-            intro && !reduced
-              ? { animationName: GROW, animationDuration: '600ms', animationDelay: `${Math.round((i / Math.max(1, n)) * 500)}ms`, animationFillMode: 'backwards', animationTimingFunction: CSS_EASE_OUT }
-              : null,
+            reduced
+              ? null
+              : intro
+                ? { animationName: GROW, animationDuration: '600ms', animationDelay: `${Math.round((i / Math.max(1, n)) * 500)}ms`, animationFillMode: 'backwards', animationTimingFunction: CSS_EASE_OUT }
+                : { animationName: RESHAPE, animationDuration: '380ms', animationDelay: `${Math.round((i / Math.max(1, n)) * 160)}ms`, animationFillMode: 'backwards', animationTimingFunction: CSS_EASE_OUT },
           ]}
         />
       ))}
@@ -165,7 +178,7 @@ export function Waveform({
           <View style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]} pointerEvents="none">
             <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
           </View>
-          <Bars values={values} height={height} color={ink} intro={intro} />
+          <Bars key={versionOf(clip)} values={values} height={height} color={ink} intro={intro} />
           {/* Selection: brightened region with two grab handles. Animated width is fine here: absolute and out of flow. */}
           <Animated.View pointerEvents="none" style={[s.sel, overlay]}>
             <View style={[s.edge, { left: -1 }]}>

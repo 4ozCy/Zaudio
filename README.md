@@ -16,6 +16,7 @@ A free audio editor for Android. Open a file or record one, cut it, shape it wit
 - Zoom in, zoom out, fit, zoom to the selection, and drag the overview strip to move around.
 - Cut, copy, paste, delete, trim to the selection, silence, duplicate, insert a one-second gap.
 - Undo and redo.
+- **Overlay:** lay a second sound on top. Drag it along the timeline or snap it to the front, middle or back, set both volumes, preview, then mix it in.
 - Play the selection, or loop it.
 
 **Effects** (on the selection, or on the whole clip when nothing is selected)
@@ -24,6 +25,7 @@ A free audio editor for Android. Open a file or record one, cut it, shape it wit
 - Echo, distortion
 - Bass, treble, a parametric EQ band, high-pass, low-pass
 - Noise gate, compressor
+- Remove vocals (stereo songs: cancels the centre-panned voice and keeps the bass; reverb and backing vocals stay, and hard-panned parts drop to about half)
 - Reverse, invert, mono, swap left and right
 
 You can preview an effect before you apply it.

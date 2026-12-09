@@ -178,3 +178,17 @@ export function distort(c: Clip, drive: number): Clip {
     for (let i = 0; i < ch.length; i++) out[i] = Math.tanh(ch[i] * k) * norm;
   });
 }
+
+/**
+ * Vocal remover: cancels what sits dead centre in a stereo mix (usually the lead voice) by keeping
+ * only the left-right difference, then puts the centre's bass back so kick and bass guitar survive.
+ * Needs stereo: on mono there is no difference to keep.
+ */
+export function removeVocals(c: Clip, strength = 1, keepBelowHz = 160): Clip {
+  if (c.channels.length < 2) throw new Error('Vocal removal needs a stereo file. This one is mono.');
+  const [L, R] = c.channels;
+  const mid = { rate: c.rate, channels: [Float32Array.from(L, (x, i) => (x + R[i]) / 2)] };
+  const lowMid = filter(mid, 'lowpass', keepBelowHz).channels[0];
+  const cut = Float32Array.from(mid.channels[0], (m, i) => (m - lowMid[i]) * strength);
+  return { rate: c.rate, channels: c.channels.map((ch) => Float32Array.from(ch, (x, i) => x - cut[i])) };
+}

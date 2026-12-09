@@ -51,6 +51,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen name="export" options={{ title: 'EXPORT' }} />
+        <Stack.Screen name="overlay" options={{ title: 'OVERLAY' }} />
       </Stack>
     </GestureHandlerRootView>
   );
@@ -60,5 +61,5 @@ export default function RootLayout() {
 function Page({ route, children }: { route: string; children: ReactNode }) {
   const name = useSession((s) => s.project?.name ?? null);
   if (route === 'effect') return <>{children}</>;
-  return <Screen glow={route === 'editor' || route === 'export' ? name : route === 'record' ? 'record' : null}>{children}</Screen>;
+  return <Screen glow={route === 'editor' || route === 'export' || route === 'overlay' ? name : route === 'record' ? 'record' : null}>{children}</Screen>;
 }

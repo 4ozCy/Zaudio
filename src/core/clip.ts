@@ -147,3 +147,23 @@ export function peaks(c: Clip, start: number, end: number, count: number): Float
   }
   return out;
 }
+
+/**
+ * Lays `top` over `base` starting at frame `at`, each with its own gain. The result is as long as whichever ends later.
+ * shortcut: samples are summed with no limiter; loud overlays can clip. Normalize afterwards if they do.
+ */
+export function mix(base: Clip, top: Clip, at: number, baseGain = 1, topGain = 1): Clip {
+  const t = conform(top, base.rate, base.channels.length);
+  const pos = Math.max(0, Math.round(at));
+  const n = Math.max(frames(base), pos + frames(t));
+  return {
+    rate: base.rate,
+    channels: base.channels.map((ch, c) => {
+      const out = new Float32Array(n);
+      for (let i = 0; i < ch.length; i++) out[i] = ch[i] * baseGain;
+      const add = t.channels[c];
+      for (let i = 0; i < add.length; i++) out[pos + i] += add[i] * topGain;
+      return out;
+    }),
+  };
+}

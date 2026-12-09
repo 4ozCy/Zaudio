@@ -1,9 +1,9 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyTo, conform, frames, insert, peak, peaks, remove, silence, slice, type Clip } from './clip.ts';
+import { applyTo, conform, mix, frames, insert, peak, peaks, remove, silence, slice, type Clip } from './clip.ts';
 import { EFFECTS, defaults } from './catalog.ts';
-import { compress, echo, fade, filter, gain, gate, normalize, reverse, speed } from './effects.ts';
+import { compress, echo, removeVocals, fade, filter, gain, gate, normalize, reverse, speed } from './effects.ts';
 import { push, redo, start, undo } from './history.ts';
 import { decodeWav, encodeWav } from './wav.ts';
 
@@ -155,4 +155,26 @@ test('demo clip is stereo, in range and four bars long', async () => {
   assert.equal(c.channels.length, 2);
   assert.equal(frames(c), 8000 * 8);
   assert.ok(peak(c) <= 1 && peak(c) > 0.3);
+});
+
+test('mix lays one clip over another at a position and grows to fit', () => {
+  const base: Clip = { rate: RATE, channels: [new Float32Array(100).fill(0.2), new Float32Array(100).fill(0.2)] };
+  const top: Clip = { rate: RATE, channels: [new Float32Array(50).fill(0.5)] };
+  const out = mix(base, top, 80, 0.5, 2);
+  assert.equal(frames(out), 130);
+  assert.equal(out.channels.length, 2);
+  assert.ok(Math.abs(out.channels[1][10] - 0.1) < 1e-6);
+  assert.ok(Math.abs(out.channels[0][90] - 1.1) < 1e-6);
+  assert.ok(Math.abs(out.channels[0][120] - 1) < 1e-6);
+});
+
+test('vocal remover cancels the centre, keeps the sides and most of the bass', () => {
+  const n = RATE;
+  const wave = (hz: number, amp: number) => Float32Array.from({ length: n }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / RATE));
+  const centred = (x: Float32Array): Clip => ({ rate: RATE, channels: [x.slice(), x.slice()] });
+  assert.ok(rms(removeVocals(centred(wave(1000, 0.4))).channels[0], 800) < 0.02, 'centred voice cancels');
+  assert.ok(rms(removeVocals(centred(wave(50, 0.4))).channels[0], 800) > 0.7 * rms(wave(50, 0.4), 800), 'centred bass survives');
+  const sideOnly: Clip = { rate: RATE, channels: [wave(600, 0.3), new Float32Array(n)] };
+  assert.ok(rms(removeVocals(sideOnly).channels[0], 800) > 0.45 * rms(wave(600, 0.3), 800), 'left-only guitar survives at about half level');
+  assert.throws(() => removeVocals(sine(440)), /stereo/);
 });

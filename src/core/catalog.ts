@@ -22,6 +22,7 @@ export const EFFECTS: Effect[] = [
   { id: 'gate', name: 'Noise gate', blurb: 'Mutes the quiet parts between sounds.', icon: 'noise-control-off', params: [p('db', 'Threshold', -70, -10, 1, -45, 'dB')], run: (c, v) => fx.gate(c, v.db) },
   { id: 'compress', name: 'Compressor', blurb: 'Evens out loud and quiet parts.', icon: 'compress', params: [p('db', 'Threshold', -40, 0, 1, -18, 'dB'), p('ratio', 'Ratio', 1, 20, 0.5, 4, ':1')], run: (c, v) => fx.compress(c, v.db, v.ratio) },
   { id: 'distort', name: 'Distortion', blurb: 'Soft clipping for grit.', icon: 'whatshot', params: [p('drive', 'Drive', 0, 30, 1, 8, '')], run: (c, v) => fx.distort(c, v.drive) },
+  { id: 'vocals', name: 'Remove vocals', blurb: 'Cancels the voice in the middle of a stereo song. Works best on studio mixes; reverb and backing vocals stay.', icon: 'mic-off', params: [p('amt', 'Strength', 0, 1, 0.05, 1, ''), p('hz', 'Keep bass below', 60, 400, 10, 160, 'Hz')], run: (c, v) => fx.removeVocals(c, v.amt, v.hz) },
   { id: 'reverse', name: 'Reverse', blurb: 'Plays backwards.', icon: 'swap-horiz', params: [], run: (c) => fx.reverse(c) },
   { id: 'invert', name: 'Invert', blurb: 'Flips the waveform. Sounds the same alone; fixes phase against other tracks.', icon: 'flip', params: [], run: (c) => fx.invert(c) },
   { id: 'mono', name: 'Mono', blurb: 'Mixes all channels into one signal.', icon: 'merge-type', params: [], run: (c) => fx.mono(c) },
